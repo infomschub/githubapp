@@ -1,0 +1,48 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Client {
+  id        String   @id @default(uuid())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Facebook Ads config
+  fbAdAccountId  String? // Facebook Ad Account ID
+  fbAccessToken  String? // Facebook long-lived access token
+
+  // GHL config
+  ghlLocationId  String? // GHL Sub-Account / Location ID
+  ghlApiKey      String? // GHL API Key (location-level)
+
+  // Share token for public dashboard link
+  shareToken String @unique @default(uuid())
+
+  metrics MetricSnapshot[]
+}
+
+model MetricSnapshot {
+  id        String   @id @default(uuid())
+  clientId  String
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  date      DateTime // The date this snapshot represents (start of day UTC)
+
+  // Facebook Ads metrics (daily)
+  adSpend      Float @default(0)
+  adLeads      Int   @default(0)
+
+  // GHL metrics (daily)
+  ghlLeads             Int @default(0)
+  ghlBookedAppointments Int @default(0)
+
+  createdAt DateTime @default(now())
+
+  @@unique([clientId, date])
+  @@index([clientId, date])
+}
